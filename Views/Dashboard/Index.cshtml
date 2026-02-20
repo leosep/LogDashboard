@@ -1,0 +1,300 @@
+﻿@using LogDashboardApp.Models
+@model IEnumerable<LogEntry>
+
+@{
+    ViewData["Title"] = "Log Dashboard";
+    var currentPage = (int)(ViewBag.CurrentPage ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 20);
+    var totalCount = (int)(ViewBag.TotalCount ?? 0);
+    var startRecord = (int)(ViewBag.StartRecord ?? 0);
+    var endRecord = (int)(ViewBag.EndRecord ?? 0);
+}
+
+<!-- Page Header -->
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+        <i class="fas fa-chart-line text-primary-600"></i>
+        Log Dashboard
+    </h1>
+    <p class="text-gray-500 mt-1">Monitor and analyze your application logs in real-time</p>
+</div>
+
+<!-- Filter Section -->
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+    <form asp-controller="Dashboard" asp-action="Index" method="get" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Application Filter -->
+            <div>
+                <label for="applicationName" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-desktop mr-1 text-gray-400"></i> Application
+                </label>
+                <select name="applicationName" id="applicationName" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                    <option value="">All Applications</option>
+                    @if (ViewBag.ApplicationNames != null)
+                    {
+                        @foreach (var app in ViewBag.ApplicationNames)
+                        {
+                            <option value="@app" selected="@(app == ViewBag.ApplicationName)">@app</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Log Level Filter -->
+            <div>
+                <label for="logLevel" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-tags mr-1 text-gray-400"></i> Log Level
+                </label>
+                <select name="logLevel" id="logLevel" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                    <option value="">All Levels</option>
+                    <option value="Critical" selected="@("Critical" == ViewBag.LogLevel)">Critical</option>
+                    <option value="Error" selected="@("Error" == ViewBag.LogLevel)">Error</option>
+                    <option value="Warning" selected="@("Warning" == ViewBag.LogLevel)">Warning</option>
+                    <option value="Information" selected="@("Information" == ViewBag.LogLevel)">Information</option>
+                    <option value="Debug" selected="@("Debug" == ViewBag.LogLevel)">Debug</option>
+                </select>
+            </div>
+
+            <!-- Search Filter -->
+            <div>
+                <label for="searchTerm" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-search mr-1 text-gray-400"></i> Search
+                </label>
+                <input type="text" 
+                       name="searchTerm" 
+                       id="searchTerm" 
+                       value="@ViewBag.SearchTerm" 
+                       placeholder="Search in message or exception..."
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm" />
+            </div>
+
+            <!-- Page Size -->
+            <div>
+                <label for="pageSize" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-list mr-1 text-gray-400"></i> Results per page
+                </label>
+                <select name="pageSize" id="pageSize" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                    <option value="10" selected="@(pageSize == 10)">10</option>
+                    <option value="20" selected="@(pageSize == 20)">20</option>
+                    <option value="50" selected="@(pageSize == 50)">50</option>
+                    <option value="100" selected="@(pageSize == 100)">100</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <i class="fas fa-filter mr-2"></i> Apply Filters
+                </button>
+                <a asp-controller="Dashboard" asp-action="Index" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <i class="fas fa-times mr-2"></i> Clear
+                </a>
+            </div>
+            
+            <!-- Stats -->
+            <div class="text-sm text-gray-500">
+                Showing <span class="font-medium">@startRecord</span> to <span class="font-medium">@endRecord</span> of <span class="font-medium">@totalCount</span> results
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Results Table -->
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <i class="fas fa-clock mr-1"></i> Timestamp
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <i class="fas fa-desktop mr-1"></i> Application
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <i class="fas fa-tag mr-1"></i> Level
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <i class="fas fa-message mr-1"></i> Message
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <i class="fas fa-server mr-1"></i> Machine
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @if (Model.Any())
+                {
+                    @foreach (var log in Model)
+                    {
+                        var logLevelClass = log.LogLevel?.ToLower() switch
+                        {
+                            "critical" or "error" => "log-error bg-red-50",
+                            "warning" => "log-warning bg-amber-50",
+                            "information" => "log-information bg-blue-50",
+                            "debug" => "log-debug bg-gray-50",
+                            _ => ""
+                        };
+                        var badgeClass = log.LogLevel?.ToLower() switch
+                        {
+                            "critical" => "bg-red-100 text-red-800",
+                            "error" => "bg-red-100 text-red-800",
+                            "warning" => "bg-amber-100 text-amber-800",
+                            "information" => "bg-blue-100 text-blue-800",
+                            "debug" => "bg-gray-100 text-gray-800",
+                            _ => "bg-gray-100 text-gray-800"
+                        };
+                        
+                        <tr class="@logLevelClass hover:bg-gray-100 transition-colors cursor-pointer" onclick="toggleDetails(this)">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <div class="flex flex-col">
+                                    <span class="font-mono">@log.Timestamp.ToString("yyyy-MM-dd")</span>
+                                    <span class="text-xs text-gray-400">@log.Timestamp.ToString("HH:mm:ss.fff")</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                @log.ApplicationName
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full @badgeClass">
+                                    @log.LogLevel
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-md truncate" title="@log.Message">
+                                @log.Message
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <i class="fas fa-server mr-1 text-gray-400"></i>
+                                @log.MachineName
+                            </td>
+                        </tr>
+                        <!-- Expandable Details Row -->
+                        <tr class="hidden details-row">
+                            <td colspan="5" class="px-6 py-4 bg-gray-50">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <h4 class="font-medium text-gray-700 mb-2">Exception Details</h4>
+                                        <pre class="bg-gray-800 text-red-400 p-3 rounded-md overflow-x-auto text-xs">@log.Exception</pre>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-medium text-gray-700 mb-2">Stack Trace</h4>
+                                        <pre class="bg-gray-800 text-gray-400 p-3 rounded-md overflow-x-auto text-xs">@log.StackTrace</pre>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                            <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+                            <p class="text-lg font-medium">No logs found</p>
+                            <p class="text-sm">Try adjusting your filters or wait for new logs to arrive</p>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (totalPages > 1)
+{
+    <div class="mt-6 flex items-center justify-between">
+        <div class="text-sm text-gray-700">
+            Page <span class="font-medium">@currentPage</span> of <span class="font-medium">@totalPages</span>
+        </div>
+        
+        <nav class="inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+            <!-- Previous Page -->
+            @if (currentPage > 1)
+            {
+                <a asp-controller="Dashboard" asp-action="Index" 
+                   asp-route-page="@(currentPage - 1)"
+                   asp-route-applicationName="@ViewBag.ApplicationName"
+                   asp-route-logLevel="@ViewBag.LogLevel"
+                   asp-route-searchTerm="@ViewBag.SearchTerm"
+                   asp-route-pageSize="@pageSize"
+                   class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            }
+            
+            <!-- Page Numbers -->
+            @{
+                var startPage = Math.Max(1, currentPage - 2);
+                var endPage = Math.Min(totalPages, currentPage + 2);
+                
+                if (startPage > 1)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-page="1" asp-route-pageSize="@pageSize"
+                       class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        1
+                    </a>
+                    if (startPage > 2)
+                    {
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                            ...
+                        </span>
+                    }
+                }
+                
+                for (int i = startPage; i <= endPage; i++)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" 
+                       asp-route-page="@i"
+                       asp-route-applicationName="@ViewBag.ApplicationName"
+                       asp-route-logLevel="@ViewBag.LogLevel"
+                       asp-route-searchTerm="@ViewBag.SearchTerm"
+                       asp-route-pageSize="@pageSize"
+                       class="relative inline-flex items-center px-4 py-2 border @((i == currentPage) ? "border-primary-500 bg-primary-50 text-primary-600" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50") text-sm font-medium">
+                        @i
+                    </a>
+                }
+                
+                if (endPage < totalPages)
+                {
+                    if (endPage < totalPages - 1)
+                    {
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                            ...
+                        </span>
+                    }
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-page="@totalPages" asp-route-pageSize="@pageSize"
+                       class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        @totalPages
+                    </a>
+                }
+            }
+            
+            <!-- Next Page -->
+            @if (currentPage < totalPages)
+            {
+                <a asp-controller="Dashboard" asp-action="Index" 
+                   asp-route-page="@(currentPage + 1)"
+                   asp-route-applicationName="@ViewBag.ApplicationName"
+                   asp-route-logLevel="@ViewBag.LogLevel"
+                   asp-route-searchTerm="@ViewBag.SearchTerm"
+                   asp-route-pageSize="@pageSize"
+                   class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            }
+        </nav>
+    </div>
+}
+
+<!-- JavaScript for expandable rows -->
+<script>
+    function toggleDetails(row) {
+        var detailsRow = row.nextElementSibling;
+        if (detailsRow && detailsRow.classList.contains('details-row')) {
+            detailsRow.classList.toggle('hidden');
+        }
+    }
+</script>

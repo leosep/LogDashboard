@@ -1,0 +1,195 @@
+{
+  "info": {
+    "name": "Log Dashboard Application",
+    "description": "API collection for testing the Log Dashboard Application",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7204",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "LogDashboardApiKey2024!",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Log Ingestion API",
+      "item": [
+        {
+          "name": "Create Log Entry - Information",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"WebApplication\",\n  \"logLevel\": \"Information\",\n  \"message\": \"User logged in successfully\",\n  \"exception\": null,\n  \"stackTrace\": null,\n  \"properties\": \"{\\\"userId\\\": \\\"123\\\", \\\"ipAddress\\\": \\\"192.168.1.1\\\"}\",\n  \"machineName\": \"DEV-MACHINE\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Log Entry - Warning",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"WebApplication\",\n  \"logLevel\": \"Warning\",\n  \"message\": \"Slow database query detected\",\n  \"exception\": null,\n  \"stackTrace\": null,\n  \"properties\": \"{\\\"queryTime\\\": \\\"2500ms\\\", \\\"query\\\": \\\"SELECT * FROM Users\\\"}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Log Entry - Error",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"WebApplication\",\n  \"logLevel\": \"Error\",\n  \"message\": \"Unhandled exception occurred\",\n  \"exception\": \"System.NullReferenceException: Object reference not set to an instance of an object.\",\n  \"stackTrace\": \"   at MyApp.UserService.GetUser(Int32 id) in UserService.cs:line 42\\n   at MyApp.Controllers.UsersController.Get(Int32 id) in UsersController.cs:line 24\",\n  \"properties\": \"{\\\"userId\\\": \\\"null\\\", \\\"stackTraceDepth\\\": \\\"5\\\"}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Log Entry - Missing API Key",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"TestApp\",\n  \"logLevel\": \"Information\",\n  \"message\": \"This should fail\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Log Entry - Invalid API Key",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "invalid-key"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"TestApp\",\n  \"logLevel\": \"Information\",\n  \"message\": \"This should fail\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Log Entry - Validation Error",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logingestion",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationName\": \"\",\n  \"logLevel\": \"\",\n  \"message\": \"\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health Check - Self",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health?tags=self",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"],
+              "query": [
+                {
+                  "key": "tags",
+                  "value": "self"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check - Database",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health?tags=db",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"],
+              "query": [
+                {
+                  "key": "tags",
+                  "value": "db"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
